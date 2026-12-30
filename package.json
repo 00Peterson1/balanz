@@ -1,11 +1,20 @@
 {
   "name": "balanz",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "version": "0.1.0",
+  "description": "Balanz - A secure double-entry ledger API built in TypeScript",
+  "type": "module",
+  "private": "true",
   "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy"
   },
   "repository": {
     "type": "git",
@@ -14,7 +23,6 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "bugs": {
     "url": "https://github.com/00Peterson1/balanz/issues"
   },
@@ -25,6 +33,7 @@
     "@fastify/rate-limit": "11.3.1",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@types/node": "^26.6.12",
     "argon2": "0.45.3",
     "dotenv": "18.0.10",
     "fastify": "5.12.10",
@@ -37,6 +46,7 @@
     "eslint": "10.17.0",
     "globals": "^17.15.1",
     "prisma": "7.10.1",
+    "tsx": "^4.23.18",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "5.1.2"

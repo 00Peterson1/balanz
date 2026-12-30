@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EntryDirection {
+  DEBIT
+  CREDIT
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  accounts        Account[]
+  refreshTokens   RefreshToken[]
+  transfers       Transfer[]
+  idempotencyKeys IdempotencyKey[]
+  auditLogs       AuditLog[]
+
+  @@map("users")
+}
+
+model Account {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  name         String
+  currency     String   @db.VarChar(3)
+  balanceMinor Int      @default(0) @map("balance_minor")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outgoing      Transfer[]    @relation("FromAccount")
+  incoming      Transfer[]    @relation("ToAccount")
+  ledgerEntries LedgerEntry[]
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Transfer {
+  id              String   @id @default(uuid())
+  fromAccountId   String   @map("from_account_id")
+  toAccountId     String   @map("to_account_id")
+  amountMinor     Int      @map("amount_minor")
+  currency        String   @db.VarChar(3)
+  description     String   @default("")
+  idempotencyKey  String?  @map("idempotency_key")
+  createdByUserId String   @map("created_by_user_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  fromAccount   Account       @relation("FromAccount", fields: [fromAccountId], references: [id])
+  toAccount     Account       @relation("ToAccount", fields: [toAccountId], references: [id])
+  createdBy     User          @relation(fields: [createdByUserId], references: [id])
+  ledgerEntries LedgerEntry[]
+
+  @@index([fromAccountId])
+  @@index([toAccountId])
+  @@index([createdByUserId])
+  @@map("transfers")
+}
+
+model LedgerEntry {
+  id                String         @id @default(uuid())
+  transferId        String?        @map("transfer_id")
+  accountId         String         @map("account_id")
+  direction         EntryDirection
+  amountMinor       Int            @map("amount_minor")
+  balanceAfterMinor Int            @map("balance_after_minor")
+  note              String         @default("")
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  transfer Transfer? @relation(fields: [transferId], references: [id])
+  account  Account   @relation(fields: [accountId], references: [id])
+
+  @@index([accountId, createdAt])
+  @@index([transferId])
+  @@map("ledger_entries")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  familyId  String    @map("family_id")
+  usedAt    DateTime? @map("used_at")
+  revokedAt DateTime? @map("revoked_at")
+  expiresAt DateTime  @map("expires_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model IdempotencyKey {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  key          String
+  requestHash  String   @map("request_hash")
+  statusCode   Int      @map("status_code")
+  responseBody Json     @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at")
+  expiresAt    DateTime @map("expires_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@map("idempotency_keys")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  userId       String?  @map("user_id")
+  action       String
+  resourceType String   @map("resource_type")
+  resourceId   String?  @map("resource_id")
+  ipAddress    String   @map("ip_address")
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([action])
+  @@map("audit_logs")
+}
